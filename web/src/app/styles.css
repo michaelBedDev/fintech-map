@@ -64,6 +64,8 @@ body {
   --ring: oklch(0.704 0.04 256.788);
 
   --brand: #1d9bf0;
+  --map-sea: #262626;
+  --map-land: #0e0e0e;
   --map-idle: #2f3336;
   --map-border: #536471;
   --map-active: var(--brand);
@@ -102,7 +104,7 @@ body {
 
 /* Leaflet overrides for dark theme */
 .leaflet-container {
-  background-color: var(--background) !important;
+  background-color: var(--map-sea) !important;
 }
 
 .leaflet-control-zoom a {

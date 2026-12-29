@@ -1,4 +1,5 @@
 import type { ProvinceCollection } from "../lib/geo";
+import { fetchMap } from "./fetchMap";
 
 // Fuente: simplemaps.com (licencia gratuita).
 const MAPS = [
@@ -7,15 +8,11 @@ const MAPS = [
 ];
 
 export async function fetchProvinces(): Promise<ProvinceCollection> {
-  const maps = await Promise.all(MAPS.map(fetchMap));
+  const maps = await Promise.all(
+    MAPS.map((url) => fetchMap<ProvinceCollection>(url)),
+  );
   return {
     type: "FeatureCollection",
     features: maps.flatMap((map) => map.features),
   };
-}
-
-async function fetchMap(url: string): Promise<ProvinceCollection> {
-  const response = await fetch(url);
-  if (!response.ok) throw new Error("No se pudo cargar el mapa");
-  return response.json();
 }

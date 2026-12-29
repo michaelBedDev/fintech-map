@@ -77,10 +77,6 @@ function PrivacyPage() {
             <strong>Netcup:</strong> alojamiento de la web y de la base de datos.
           </li>
         </ul>
-        <p>
-          El fondo del mapa se descarga de <strong>CARTO</strong>, que recibe la
-          dirección IP de tu navegador.
-        </p>
       </TextSection>
 
       <TextSection title='7. Tus derechos'>

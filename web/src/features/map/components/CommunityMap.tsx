@@ -1,6 +1,6 @@
 import "leaflet/dist/leaflet.css";
 import { useMemo, useState } from "react";
-import { MapContainer, TileLayer } from "react-leaflet";
+import { MapContainer } from "react-leaflet";
 import type { Profile } from "@/features/profiles";
 import { Spinner } from "@/shared/components/Spinner";
 import { useMoveMarker } from "../hooks/useMoveMarker";
@@ -8,8 +8,10 @@ import { useProvinces } from "../hooks/useProvinces";
 import { useProvinceSelection } from "../hooks/useProvinceSelection";
 import { provinceCenters, type Point } from "../lib/geo";
 import { groupByProvince, placeMarkers } from "../lib/markers";
+import { createRenderer, INERTIA_MAX_SPEED } from "../lib/renderer";
 import { AvatarMarker } from "./AvatarMarker";
 import { ConfirmProvinceDialog } from "./ConfirmProvinceDialog";
+import { LandLayer } from "./LandLayer";
 import { ProvinceLayer } from "./ProvinceLayer";
 import { ProvinceSummary } from "./ProvinceSummary";
 
@@ -21,6 +23,7 @@ interface CommunityMapProps {
 export function CommunityMap({ profiles, me }: CommunityMapProps) {
   const { data: provinces, error } = useProvinces();
   const [hovered, setHovered] = useState<string | null>(null);
+  const [renderer] = useState(() => createRenderer());
   const selection = useProvinceSelection(me);
   const moveMarker = useMoveMarker(me, provinces);
 
@@ -54,9 +57,11 @@ export function CommunityMap({ profiles, me }: CommunityMapProps) {
         zoom={5}
         minZoom={3}
         maxZoom={12}
+        renderer={renderer}
+        inertiaMaxSpeed={INERTIA_MAX_SPEED}
         attributionControl={false}
         className='h-full'>
-        <TileLayer url='https://{s}.basemaps.cartocdn.com/dark_nolabels/{z}/{x}/{y}{r}.png' />
+        <LandLayer />
         <ProvinceLayer
           provinces={provinces}
           selected={myProvince}
