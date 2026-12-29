@@ -1,0 +1,15 @@
+{
+  "short_name": "FinXMap",
+  "name": "FinXMap - Mapa de Provincias de España",
+  "icons": [
+    {
+      "src": "favicon.png",
+      "type": "image/png",
+      "sizes": "any"
+    }
+  ],
+  "start_url": ".",
+  "display": "standalone",
+  "theme_color": "#000000",
+  "background_color": "#ffffff"
+}
