@@ -2,8 +2,23 @@
 # obligatorias llevan `:?` para que falle nombrando la que falta. Ver DEPLOY.md.
 name: finxmap
 
+# El servidor lo comparten otros proyectos: ni la memoria ni los logs de este
+# pueden crecer sin límite.
+x-limits: &limits
+  mem_limit: 512m
+  logging:
+    driver: json-file
+    options: { max-size: 10m, max-file: "3" }
+
+# Nada de esto corre como root ni necesita permisos especiales.
+x-hardened: &hardened
+  <<: *limits
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+
 services:
   db:
+    <<: *limits
     image: postgres:17-alpine
     environment:
       POSTGRES_USER: finxmap
@@ -23,7 +38,10 @@ services:
 
   # Aplica las migraciones y termina.
   migrate:
-    build: ./api
+    <<: *hardened
+    build: &api_build
+      context: ./api
+      pull: true # imágenes base con los últimos parches
     command: ["alembic", "upgrade", "head"]
     environment: &api_env
       DB_HOST: finxmap-db
@@ -37,7 +55,8 @@ services:
     restart: "no"
 
   api:
-    build: ./api
+    <<: *hardened
+    build: *api_build
     environment: *api_env
     networks:
       default:
@@ -60,8 +79,10 @@ services:
   # La única que sale a internet. `dokploy-network` la comparten todos los
   # proyectos del servidor, así que ni la API ni la base de datos entran en ella.
   web:
+    <<: *hardened
     build:
       context: ./web
+      pull: true
       args:
         VITE_CLERK_PUBLISHABLE_KEY: ${CLERK_PUBLISHABLE_KEY:?}
     networks:

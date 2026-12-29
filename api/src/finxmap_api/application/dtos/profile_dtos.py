@@ -3,6 +3,8 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field
 
+from finxmap_api.application.dtos.text import Storable
+
 
 class ProfileDTO(BaseModel):
     id: UUID
@@ -16,7 +18,7 @@ class ProfileDTO(BaseModel):
 
 
 class ProvinciaUpdate(BaseModel):
-    nombre: str
+    nombre: Annotated[str, Storable]
 
 
 class MarkerUpdate(BaseModel):

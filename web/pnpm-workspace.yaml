@@ -1,2 +1,5 @@
 onlyBuiltDependencies:
   - esbuild
+# tsx (lo usa el plugin del router) pide una versión con un aviso de seguridad.
+overrides:
+  esbuild: ^0.28.1

@@ -1,4 +1,5 @@
 from .auth import IdentityProviderError, InvalidSessionError, NotAnXAccountError
+from .chat import TooManyMessagesError
 from .profile import (
     ProfileNotFoundError,
     ProvinciaNotFoundError,
@@ -12,4 +13,5 @@ __all__ = [
     "ProfileNotFoundError",
     "ProvinciaNotFoundError",
     "ProvinciaNotSelectedError",
+    "TooManyMessagesError",
 ]

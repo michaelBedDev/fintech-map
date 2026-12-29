@@ -1,7 +1,9 @@
 import asyncio
+import json
 
 import pytest
 
+from finxmap_api.application.services import chat_service
 from tests.fakes import auth
 
 
@@ -12,8 +14,10 @@ async def login(client, provincia=None):
 
 
 async def send(client, contenido, canal="global"):
-    data = {"canal": canal, "contenido": contenido}
-    return await client.post("/chat/messages", json=data, headers=auth())
+    # json.dumps y no json=: httpx no sabe enviar medio emoji suelto.
+    data = json.dumps({"canal": canal, "contenido": contenido})
+    headers = auth() | {"Content-Type": "application/json"}
+    return await client.post("/chat/messages", content=data, headers=headers)
 
 
 async def test_channels_are_separate(client):
@@ -29,7 +33,8 @@ async def test_channels_are_separate(client):
     assert sent["autor"]["username"] == "handle1"
 
 
-async def test_returns_the_latest_50_in_order(client):
+async def test_returns_the_latest_50_in_order(client, monkeypatch):
+    monkeypatch.setattr(chat_service, "MAX_MESSAGES", 100)
     await login(client)
     for i in range(52):
         await send(client, str(i))
@@ -37,10 +42,27 @@ async def test_returns_the_latest_50_in_order(client):
     assert [m["contenido"] for m in messages] == [str(i) for i in range(2, 52)]
 
 
-@pytest.mark.parametrize("contenido", ["", "   ", "x" * 501])
+@pytest.mark.parametrize("contenido", ["", "   ", "x" * 501, "a\x00b", "\ud800"])
 async def test_invalid_content(client, contenido):
     await login(client)
     assert (await send(client, contenido)).status_code == 422
+
+
+async def test_limits_messages_per_person(client):
+    await login(client)
+    for i in range(chat_service.MAX_MESSAGES):
+        assert (await send(client, str(i))).status_code == 201
+    assert (await send(client, "otro")).status_code == 429
+
+    await client.get("/me", headers=auth("user_2"))
+    data = {"canal": "global", "contenido": "yo sí puedo"}
+    response = await client.post("/chat/messages", json=data, headers=auth("user_2"))
+    assert response.status_code == 201
+
+
+async def test_impossible_channel(client):
+    response = await client.get(f"/chat/messages?provincia_id={10**14}")
+    assert response.status_code == 422
 
 
 async def test_needs_session_profile_and_province(client):

@@ -1,4 +1,7 @@
-from sqlmodel import col, select
+from datetime import datetime
+from uuid import UUID
+
+from sqlmodel import col, func, select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from finxmap_api.domain.models import Mensaje
@@ -17,6 +20,14 @@ class SqlMensajeRepository:
             .limit(limit)
         )
         return list(reversed((await self.session.exec(stmt)).all()))
+
+    async def count_since(self, autor_id: UUID, since: datetime) -> int:
+        stmt = (
+            select(func.count())
+            .select_from(Mensaje)
+            .where(col(Mensaje.autor_id) == autor_id, col(Mensaje.created_at) > since)
+        )
+        return (await self.session.exec(stmt)).one()
 
     def add(self, mensaje: Mensaje) -> None:
         self.session.add(mensaje)

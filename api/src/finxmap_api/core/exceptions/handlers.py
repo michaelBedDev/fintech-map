@@ -7,6 +7,7 @@ Los servicios lanzan la excepción y aquí se decide el status. El cuerpo es
 from collections.abc import Awaitable, Callable
 
 from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from finxmap_api.core.exceptions import (
@@ -16,6 +17,7 @@ from finxmap_api.core.exceptions import (
     ProfileNotFoundError,
     ProvinciaNotFoundError,
     ProvinciaNotSelectedError,
+    TooManyMessagesError,
 )
 
 _EXCEPTION_STATUS: dict[type[Exception], int] = {
@@ -24,6 +26,7 @@ _EXCEPTION_STATUS: dict[type[Exception], int] = {
     ProfileNotFoundError: 404,
     ProvinciaNotFoundError: 404,
     ProvinciaNotSelectedError: 409,
+    TooManyMessagesError: 429,
     IdentityProviderError: 502,
 }
 
@@ -37,6 +40,12 @@ def _make_handler(
     return handler
 
 
+async def _invalid_request(request: Request, exc: Exception) -> JSONResponse:
+    """La respuesta de FastAPI repite lo recibido, y con un NaN ni se puede generar."""
+    return JSONResponse(status_code=422, content={"detail": "Datos no válidos"})
+
+
 def register_exception_handlers(app: FastAPI) -> None:
+    app.add_exception_handler(RequestValidationError, _invalid_request)
     for exc_type, status_code in _EXCEPTION_STATUS.items():
         app.add_exception_handler(exc_type, _make_handler(status_code))

@@ -8,7 +8,12 @@ from finxmap_api.core.exceptions import (
 )
 from finxmap_api.infra.clerk.identity_provider import ClerkIdentityProvider
 
-X = {"provider": "oauth_x", "provider_user_id": "99", "username": "handle"}
+X = {
+    "provider": "oauth_x",
+    "provider_user_id": "99",
+    "username": "handle",
+    "verification": {"status": "verified"},
+}
 USER = {
     "first_name": "Ana",
     "last_name": "García",
@@ -48,6 +53,15 @@ async def test_rejects_users_without_x():
     google = {"provider": "oauth_google", "provider_user_id": "1"}
     with pytest.raises(NotAnXAccountError):
         await provider(external_accounts=[google]).get_x_account("user_1")
+
+
+@pytest.mark.parametrize(
+    "unfinished",
+    [{"verification": {"status": "unverified"}}, {"provider_user_id": ""}],
+)
+async def test_rejects_unverified_x_account(unfinished):
+    with pytest.raises(NotAnXAccountError):
+        await provider(external_accounts=[X | unfinished]).get_x_account("user_1")
 
 
 async def test_missing_user():

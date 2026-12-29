@@ -69,6 +69,16 @@ duplica nada, pero devolvería a quien haya borrado su cuenta entretanto.
 Los tres archivos llevan datos personales: fuera del repositorio, y borrarlos al
 terminar.
 
+## Seguridad
+
+- Los límites de peticiones van por IP y dependen de la que pasa Traefik. Tras
+  desplegar, los logs de `web` tienen que mostrar IP públicas distintas; si todas
+  son la misma, los visitantes comparten el límite y verán errores 429.
+- Al desplegar se descargan las últimas imágenes base, así que conviene volver a
+  desplegar de vez en cuando aunque el código no cambie.
+- Dependencias: `pnpm audit` en `web/` y, en `api/`,
+  `uv export --no-dev --no-emit-project | uvx pip-audit --disable-pip -r /dev/stdin`.
+
 ## Copias de seguridad
 
 La base vive en el volumen `db` de este compose; ninguna copia de otro proyecto

@@ -88,3 +88,12 @@ async def test_delete_account_keeps_data_if_clerk_fails(client, identity):
     identity.down = True
     assert (await client.delete("/me", headers=auth())).status_code == 502
     assert len((await client.get("/profiles")).json()) == 1
+
+
+async def test_nan_marker(client):
+    await client.get("/me", headers=auth())
+    headers = auth() | {"Content-Type": "application/json"}
+    response = await client.put(
+        "/me/marker", content='{"lat": NaN, "lng": 1}', headers=headers
+    )
+    assert response.status_code == 422

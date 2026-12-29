@@ -2,8 +2,9 @@
 
 from collections.abc import AsyncIterable
 from contextlib import aclosing
+from typing import Annotated
 
-from fastapi import APIRouter, status
+from fastapi import APIRouter, Query, status
 from fastapi.sse import EventSourceResponse
 
 from finxmap_api.application.dtos.chat_dtos import (
@@ -22,7 +23,8 @@ router = APIRouter(prefix="/chat", tags=["chat"])
 
 @router.get("/messages")
 async def list_messages(
-    service: ChatServiceDep, provincia_id: int | None = None
+    service: ChatServiceDep,
+    provincia_id: Annotated[int | None, Query(ge=1, le=1000)] = None,
 ) -> list[MensajeDTO]:
     """Los últimos mensajes de una provincia o, sin indicarla, del chat global."""
     return await service.list_messages(provincia_id)

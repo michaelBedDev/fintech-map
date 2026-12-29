@@ -1,5 +1,7 @@
 """``IdentityProvider`` sobre la Backend API de Clerk."""
 
+from typing import Any
+
 import httpx
 
 from finxmap_api.application.ports.identity import XAccount
@@ -8,6 +10,12 @@ from finxmap_api.core.exceptions import (
     InvalidSessionError,
     NotAnXAccountError,
 )
+
+
+def _is_verified(account: dict[str, Any]) -> bool:
+    """Si alguien empieza a vincular una cuenta y no termina, Clerk la guarda igual."""
+    status = (account.get("verification") or {}).get("status", "verified")
+    return status == "verified" and bool(account["provider_user_id"])
 
 
 class ClerkIdentityProvider:
@@ -30,6 +38,7 @@ class ClerkIdentityProvider:
                 account
                 for account in user["external_accounts"]
                 if account["provider"].removeprefix("oauth_") == "x"
+                and _is_verified(account)
             ),
             None,
         )
