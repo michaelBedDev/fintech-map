@@ -19,10 +19,22 @@ de autenticación de la aplicación: **OAuth 2.0**, tipo *Web App*, y como callb
 la URL copiada de Clerk. El *Client ID* y el *Client Secret* de OAuth 2.0 se
 pegan en Clerk.
 
-## 3. Dokploy
+## 3. Imágenes
+
+El servidor no tiene memoria para compilar la web: las imágenes las construye
+GitHub (`.github/workflows/images.yml`) con cada push y el servidor las descarga.
+
+1. En el repositorio, *Settings* → *Secrets and variables* → *Actions* →
+   *Variables*: `CLERK_PUBLISHABLE_KEY` con la clave pública de Clerk.
+2. Lanzar el workflow y, la primera vez, hacer públicos los dos paquetes:
+   `finxmap-api` y `finxmap-web`, *Package settings* → *Change visibility*. No
+   llevan nada que no esté ya en el repositorio.
+
+## 4. Dokploy
 
 1. Crear un servicio **Compose** con este repositorio y la ruta
-   `docker-compose.prod.yml`.
+   `docker-compose.prod.yml`. Desactivar *Autodeploy*: desplegaría antes de que
+   GitHub termine las imágenes.
 2. Definir las variables:
 
    | Variable | Valor |
@@ -36,16 +48,19 @@ pegan en Clerk.
 4. Apuntar el DNS del dominio al servidor y desplegar.
 
 `DB_PASSWORD` solo se aplica al crear la base: cambiarla después en el panel no
-cambia la del Postgres. Si cambia `CLERK_PUBLISHABLE_KEY` hay que volver a
-construir la web, porque va dentro del JavaScript.
+cambia la del Postgres. `CLERK_PUBLISHABLE_KEY` tiene que ser la misma que en
+GitHub; si cambia, hay que repetir allí el workflow, porque va dentro del JavaScript.
 
-## 4. Comprobar
+Para publicar cambios: push, esperar a que el workflow termine y *Deploy* en
+Dokploy. Para volver atrás, cambiar `latest` en el compose por el commit anterior.
+
+## 5. Comprobar
 
 - `https://DOMINIO/api/v1/utils/health` responde.
 - Entrar con X, elegir provincia y escribir en el chat con otra ventana abierta:
   el mensaje tiene que aparecer sin recargar.
 
-## 5. Datos de Supabase
+## 6. Datos de Supabase
 
 Solo una vez, con la web nueva ya desplegada y justo antes de redirigir la
 antigua: lo que se escriba en ella después del volcado se pierde. La dirección
@@ -74,8 +89,8 @@ terminar.
 - Los límites de peticiones van por IP y dependen de la que pasa Traefik. Tras
   desplegar, los logs de `web` tienen que mostrar IP públicas distintas; si todas
   son la misma, los visitantes comparten el límite y verán errores 429.
-- Al desplegar se descargan las últimas imágenes base, así que conviene volver a
-  desplegar de vez en cuando aunque el código no cambie.
+- Los parches de las imágenes base entran al construir: conviene lanzar el workflow
+  a mano y desplegar de vez en cuando, aunque el código no cambie.
 - Dependencias: `pnpm audit` en `web/` y, en `api/`,
   `uv export --no-dev --no-emit-project | uvx pip-audit --disable-pip -r /dev/stdin`.
 

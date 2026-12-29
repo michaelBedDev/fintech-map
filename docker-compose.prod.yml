@@ -1,11 +1,12 @@
 # Producción, desplegado con Dokploy. Las variables se definen en su panel y las
-# obligatorias llevan `:?` para que falle nombrando la que falta. Ver DEPLOY.md.
+# obligatorias llevan `:?` para que falle nombrando la que falta. Las imágenes las
+# construye GitHub (.github/workflows/images.yml). Ver DEPLOY.md.
 name: finxmap
 
 # El servidor lo comparten otros proyectos: ni la memoria ni los logs de este
 # pueden crecer sin límite.
 x-limits: &limits
-  mem_limit: 512m
+  mem_limit: 256m
   logging:
     driver: json-file
     options: { max-size: 10m, max-file: "3" }
@@ -39,9 +40,8 @@ services:
   # Aplica las migraciones y termina.
   migrate:
     <<: *hardened
-    build: &api_build
-      context: ./api
-      pull: true # imágenes base con los últimos parches
+    image: &api_image ghcr.io/michaelbeddev/finxmap-api:latest
+    pull_policy: always
     command: ["alembic", "upgrade", "head"]
     environment: &api_env
       DB_HOST: finxmap-db
@@ -56,7 +56,8 @@ services:
 
   api:
     <<: *hardened
-    build: *api_build
+    image: *api_image
+    pull_policy: always
     environment: *api_env
     networks:
       default:
@@ -80,11 +81,8 @@ services:
   # proyectos del servidor, así que ni la API ni la base de datos entran en ella.
   web:
     <<: *hardened
-    build:
-      context: ./web
-      pull: true
-      args:
-        VITE_CLERK_PUBLISHABLE_KEY: ${CLERK_PUBLISHABLE_KEY:?}
+    image: ghcr.io/michaelbeddev/finxmap-web:latest
+    pull_policy: always
     networks:
       - default
       - dokploy-network

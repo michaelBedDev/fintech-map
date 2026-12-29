@@ -1,0 +1,47 @@
+# Construye las imágenes de producción: el servidor no tiene memoria para hacerlo.
+# Dokploy solo las descarga. Ver DEPLOY.md.
+name: Imágenes
+
+on:
+  push:
+    branches: [main, feature/clerk-fastapi]
+    paths: [api/**, web/**, .github/workflows/images.yml]
+  # A mano, para recoger parches de las imágenes base sin cambiar el código.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: images
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Construir
+        env:
+          # Es pública: acaba dentro del JavaScript de la web.
+          CLERK_PUBLISHABLE_KEY: ${{ vars.CLERK_PUBLISHABLE_KEY }}
+        run: |
+          docker build --pull -t ghcr.io/michaelbeddev/finxmap-api ./api
+          docker build --pull -t ghcr.io/michaelbeddev/finxmap-web \
+            --build-arg VITE_CLERK_PUBLISHABLE_KEY="$CLERK_PUBLISHABLE_KEY" ./web
+
+      - name: Publicar
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          for image in api web; do
+            name=ghcr.io/michaelbeddev/finxmap-$image
+            docker tag "$name" "$name:$GITHUB_SHA" # para poder volver atrás
+            docker push "$name:$GITHUB_SHA"
+            docker push "$name:latest"
+          done
