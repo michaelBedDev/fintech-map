@@ -45,6 +45,30 @@ construir la web, porque va dentro del JavaScript.
 - Entrar con X, elegir provincia y escribir en el chat con otra ventana abierta:
   el mensaje tiene que aparecer sin recargar.
 
+## 5. Datos de Supabase
+
+Solo una vez, con la web nueva ya desplegada y justo antes de redirigir la
+antigua: lo que se escriba en ella después del volcado se pierde. La dirección
+está en el panel de Supabase, *Connect* → *Session pooler*; quitándole la
+contraseña, `pg_dump` la pide. En local:
+
+```bash
+pg_dump "postgresql://postgres.PROYECTO@HOST:5432/postgres" --data-only \
+  -t auth.identities -t public.profiles -t public.mensajes_chat -f ~/supabase.sql
+python api/scripts/import_supabase.py ~/supabase.sql ~/STORAGE.zip > ~/import.sql
+ssh SERVIDOR 'docker exec -i CONTENEDOR_DB psql -U finxmap' < ~/import.sql
+```
+
+El zip son las fotos de los usuarios: *Download backups* → *storage*. Es opcional; sin
+él se ven las iniciales hasta que cada uno vuelva a entrar.
+
+Al final enseña cuántos perfiles y mensajes han entrado. Cada persona recupera su
+provincia y sus mensajes al volver a entrar con la misma cuenta de X. Repetirlo no
+duplica nada, pero devolvería a quien haya borrado su cuenta entretanto.
+
+Los tres archivos llevan datos personales: fuera del repositorio, y borrarlos al
+terminar.
+
 ## Copias de seguridad
 
 La base vive en el volumen `db` de este compose; ninguna copia de otro proyecto

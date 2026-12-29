@@ -24,7 +24,7 @@ cd api
 cp .env.example .env              # claves de Clerk
 uv run alembic upgrade head
 docker compose -f ../docker-compose.dev.yml exec -T db psql -U finxmap < seed.sql   # opcional: 150 usuarios de prueba
-uv run fastapi dev main.py        # http://localhost:8000/api/docs
+uv run uvicorn main:app --reload --timeout-graceful-shutdown 1   # http://localhost:8000/api/docs
 
 cd web
 cp .env.example .env.local        # clave pública de Clerk
