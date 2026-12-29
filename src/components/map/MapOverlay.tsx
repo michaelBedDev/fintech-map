@@ -4,7 +4,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import type { ProfileWithProvince } from "@/types/DTOs/dtos";
-import { getFallbackAvatar } from "@/utils/map-utils";
+import { getAvatarColor, getAvatarInitial } from "@/utils/map-utils";
 import { cn } from "@/lib/utils";
 
 interface MapOverlayProps {
@@ -60,11 +60,19 @@ export function MapOverlay({ provinceName, profiles }: MapOverlayProps) {
                           <>
                             <AvatarImage src={profile.avatar_url} />
                             <AvatarFallback className='text-[10px] bg-muted p-0' delayMs={600}>
-                              <img src={getFallbackAvatar(profile.full_name || "")} className='h-full w-full object-cover rounded-full' alt='default' />
+                              <span
+                                className='flex h-full w-full items-center justify-center rounded-full text-[10px] font-semibold text-white'
+                                style={{ backgroundColor: getAvatarColor(profile.full_name || '') }}>
+                                {getAvatarInitial(profile.full_name || '')}
+                              </span>
                             </AvatarFallback>
                           </>
                         ) : (
-                          <img src={getFallbackAvatar(profile.full_name || "")} className='h-full w-full object-cover rounded-full' alt={profile.full_name || "avatar"} />
+                          <span
+                            className='flex h-full w-full items-center justify-center rounded-full text-[10px] font-semibold text-white'
+                            style={{ backgroundColor: getAvatarColor(profile.full_name || '') }}>
+                            {getAvatarInitial(profile.full_name || '')}
+                          </span>
                         )}
                       </Avatar>
                     </TooltipTrigger>

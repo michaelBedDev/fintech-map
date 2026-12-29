@@ -4,7 +4,7 @@ import { useChat } from "@/contexts/ChatContext";
 import { useChatScroll } from "@/hooks/chat/useChatScroll";
 import { formatTime } from "@/utils/formatters";
 import { cn } from "@/lib/utils";
-import { getFallbackAvatar } from "@/utils/map-utils";
+import { getAvatarColor, getAvatarInitial } from "@/utils/map-utils";
 import type { ChatMessage } from "@/types/DTOs/dtos";
 
 export function ChatMessageList() {
@@ -54,11 +54,19 @@ function MessageItem({ msg, isOwn }: { msg: ChatMessage; isOwn: boolean }) {
           <>
             <AvatarImage src={msg.profiles.avatar_url} />
             <AvatarFallback className='text-[10px] p-0' delayMs={600}>
-              <img src={getFallbackAvatar(authorName)} className='h-full w-full object-cover rounded-full' alt='default' />
+              <span
+                className='flex h-full w-full items-center justify-center rounded-full text-[9px] font-semibold text-white'
+                style={{ backgroundColor: getAvatarColor(authorName) }}>
+                {getAvatarInitial(authorName)}
+              </span>
             </AvatarFallback>
           </>
         ) : (
-          <img src={getFallbackAvatar(authorName)} className='h-full w-full object-cover rounded-full' alt={authorName} />
+          <span
+            className='flex h-full w-full items-center justify-center rounded-full text-[9px] font-semibold text-white'
+            style={{ backgroundColor: getAvatarColor(authorName) }}>
+            {getAvatarInitial(authorName)}
+          </span>
         )}
       </Avatar>
 

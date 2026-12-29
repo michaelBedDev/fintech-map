@@ -65,16 +65,32 @@ const FALLBACK_COLORS = [
   '#14b8a6', '#06b6d4', '#3b82f6', '#2563eb',
 ] as const;
 
-export function getFallbackAvatar(seed: string): string {
+function hashSeed(seed: string): number {
+  return seed.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
+}
+
+/** Returns a deterministic color for a given name/seed. */
+export function getAvatarColor(seed: string): string {
   const safeSeed = seed || "default";
-  const hash = safeSeed.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
-  const color = FALLBACK_COLORS[hash % FALLBACK_COLORS.length];
+  return FALLBACK_COLORS[hashSeed(safeSeed) % FALLBACK_COLORS.length];
+}
+
+/** Returns the first character (uppercase, ASCII-safe) for a given name/seed. */
+export function getAvatarInitial(seed: string): string {
+  const safeSeed = seed || "default";
   const initial = safeSeed.charAt(0).toUpperCase();
-  // Sanitize to ASCII letter — accented chars (Á, É…) break URI encoding
-  const safeInitial = /^[A-Za-z0-9]$/.test(initial) ? initial : '?';
-  // Single-quoted SVG attributes avoid escaping issues in HTML contexts.
-  // Only '#' needs escaping in data: URIs (it's the fragment delimiter).
-  const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='50' fill='${color}'/><text x='50' y='50' text-anchor='middle' dy='.36em' fill='white' font-size='42' font-family='sans-serif' font-weight='600'>${safeInitial}</text></svg>`;
+  return /^[A-Za-z0-9]$/.test(initial) ? initial : '?';
+}
+
+/**
+ * Returns a data URI SVG for use as an <img> src (Leaflet markers).
+ * NOT for React components — use getAvatarColor + getAvatarInitial instead
+ * to render pure CSS initials without any image loading.
+ */
+export function getFallbackAvatar(seed: string): string {
+  const color = getAvatarColor(seed);
+  const initial = getAvatarInitial(seed);
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='50' fill='${color}'/><text x='50' y='50' text-anchor='middle' dy='.36em' fill='white' font-size='42' font-family='sans-serif' font-weight='600'>${initial}</text></svg>`;
   return `data:image/svg+xml,${svg.replace(/#/g, '%23')}`;
 }
 
