@@ -29,6 +29,11 @@ function PrivacyPage() {
             sesión.
           </li>
           <li>
+            <strong>Tu correo:</strong> X se lo facilita a Clerk, el servicio de inicio
+            de sesión, que lo guarda junto a tu cuenta. No está en nuestra base de
+            datos, y no lo usamos ni lo mostramos.
+          </li>
+          <li>
             <strong>Tu ubicación en el mapa:</strong> la provincia que eliges y, si
             mueves tu avatar, el punto donde lo colocas. No usamos la localización de tu
             dispositivo.
