@@ -1,13 +1,16 @@
 {
   "name": "finxmap-web",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "lint": "biome ci --error-on-warnings",
+    "fix": "biome check --write"
   },
   "dependencies": {
     "@clerk/react": "^6.22.4",
@@ -30,6 +33,7 @@
     "tailwindcss": "^4.3.5"
   },
   "devDependencies": {
+    "@biomejs/biome": "2.6.12",
     "@tanstack/router-plugin": "^1.170.3",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",

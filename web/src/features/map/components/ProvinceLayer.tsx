@@ -1,5 +1,5 @@
-import { useCallback, useMemo } from "react";
 import type { LeafletMouseEvent, StyleFunction } from "leaflet";
+import { useCallback, useMemo } from "react";
 import { GeoJSON } from "react-leaflet";
 import type { ProvinceCollection } from "../lib/geo";
 import { provinceStyle } from "../lib/provinceStyle";

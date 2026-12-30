@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { type FormEvent, useState } from "react";
 import { SendIcon } from "@/shared/components/Icons";
 import { Button } from "@/shared/ui/button";
 import type { Channel } from "../api/chatApi";
@@ -23,7 +23,9 @@ export function MessageForm({ channel, placeholder }: MessageFormProps) {
   };
 
   return (
-    <form onSubmit={handleSubmit} className='flex items-center gap-2 border-t px-3 py-2'>
+    <form
+      onSubmit={handleSubmit}
+      className='flex items-center gap-2 border-t px-3 py-2'>
       <input
         value={text}
         onChange={(event) => setText(event.target.value)}

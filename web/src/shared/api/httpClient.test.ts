@@ -2,7 +2,9 @@ import { afterEach, expect, it, vi } from "vitest";
 import { request } from "./httpClient";
 
 function respond(body: BodyInit | null, status = 200) {
-  const fetchMock = vi.fn(async (_url: string, _init: RequestInit) => new Response(body, { status }));
+  const fetchMock = vi.fn(
+    async (_url: string, _init: RequestInit) => new Response(body, { status }),
+  );
   vi.stubGlobal("fetch", fetchMock);
   return fetchMock;
 }
@@ -19,7 +21,11 @@ it("pide sin token por defecto", async () => {
 
 it("envía el cuerpo y el token de la sesión", async () => {
   const fetchMock = respond("{}");
-  await request("/me/provincia", { method: "PUT", body: { nombre: "Lugo" }, auth: true });
+  await request("/me/provincia", {
+    method: "PUT",
+    body: { nombre: "Lugo" },
+    auth: true,
+  });
   const [, init] = fetchMock.mock.calls[0];
   const headers = new Headers(init.headers);
   expect(init.method).toBe("PUT");

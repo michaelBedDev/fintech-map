@@ -17,8 +17,6 @@ export function isLocated(profile: Profile): profile is LocatedProfile {
   return profile.provincia_id !== null;
 }
 
-export function displayName(
-  profile: Pick<Profile, "full_name" | "username">,
-): string {
+export function displayName(profile: Pick<Profile, "full_name" | "username">): string {
   return profile.full_name || profile.username || "Sin nombre";
 }

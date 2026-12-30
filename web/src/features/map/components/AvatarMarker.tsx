@@ -1,5 +1,5 @@
-import { memo, useMemo } from "react";
 import type { DragEndEvent, Marker as LeafletMarker } from "leaflet";
+import { memo, useMemo } from "react";
 import { Marker, Popup } from "react-leaflet";
 import type { Profile } from "@/features/profiles";
 import { avatarIcon } from "../lib/avatarIcon";

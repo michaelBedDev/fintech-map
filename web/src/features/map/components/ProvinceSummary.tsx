@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from "motion/react";
-import { displayName, ProfileAvatar, type Profile } from "@/features/profiles";
+import { displayName, type Profile, ProfileAvatar } from "@/features/profiles";
 import { Badge } from "@/shared/ui/badge";
 import { Card, CardContent } from "@/shared/ui/card";
 

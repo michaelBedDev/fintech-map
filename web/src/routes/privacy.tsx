@@ -30,8 +30,8 @@ function PrivacyPage() {
           </li>
           <li>
             <strong>Tu ubicación en el mapa:</strong> la provincia que eliges y, si
-            mueves tu avatar, el punto donde lo colocas. No usamos la localización de
-            tu dispositivo.
+            mueves tu avatar, el punto donde lo colocas. No usamos la localización de tu
+            dispositivo.
           </li>
           <li>
             <strong>Tus mensajes:</strong> los que escribes en los chats.
@@ -66,8 +66,8 @@ function PrivacyPage() {
 
       <TextSection title='6. Destinatarios (terceros)'>
         <p>
-          No vendemos ni cedemos tus datos a terceros. Utilizamos estos proveedores,
-          que actúan como encargados del tratamiento:
+          No vendemos ni cedemos tus datos a terceros. Utilizamos estos proveedores, que
+          actúan como encargados del tratamiento:
         </p>
         <ul>
           <li>
@@ -77,8 +77,8 @@ function PrivacyPage() {
             <strong>Netcup:</strong> alojamiento de la web y de la base de datos.
           </li>
           <li>
-            <strong>Cloudflare:</strong> protección de la web; las visitas pasan por
-            su red.
+            <strong>Cloudflare:</strong> protección de la web; las visitas pasan por su
+            red.
           </li>
         </ul>
       </TextSection>

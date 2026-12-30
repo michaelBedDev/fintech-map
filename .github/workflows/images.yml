@@ -1,11 +1,11 @@
-# Construye las imágenes de producción: el servidor no tiene memoria para hacerlo.
-# Dokploy solo las descarga. Ver DEPLOY.md.
-name: Imágenes
+# Comprueba el código, construye las imágenes (el servidor no tiene memoria para
+# hacerlo) y, en main, le pide a Dokploy que las despliegue. Ver DEPLOY.md.
+name: Publicar
 
 on:
   push:
     branches: [main, feature/clerk-fastapi]
-    paths: [api/**, web/**, .github/workflows/images.yml]
+    paths: [api/**, web/**, docker-compose.prod.yml, .github/workflows/**]
   # A mano, para recoger parches de las imágenes base sin cambiar el código.
   workflow_dispatch:
 
@@ -17,7 +17,11 @@ concurrency:
   group: images
 
 jobs:
+  checks:
+    uses: ./.github/workflows/checks.yml
+
   build:
+    needs: checks
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -41,3 +45,27 @@ jobs:
             docker push "$name:$GITHUB_SHA"
             docker push "$name:latest"
           done
+
+  deploy:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    environment:
+      name: production
+      url: https://finxmap.michaelbed.dev
+    steps:
+      # Dokploy espera el aviso de un push de GitHub y responde 301 si la rama no es
+      # la suya, así que solo vale un 200.
+      - name: Desplegar
+        env:
+          WEBHOOK: ${{ secrets.DOKPLOY_WEBHOOK }}
+          MESSAGE: ${{ github.event.head_commit.message || 'A mano' }}
+        run: |
+          jq -n --arg ref "$GITHUB_REF" --arg id "$GITHUB_SHA" --arg message "$MESSAGE" \
+            '{ref: $ref, head_commit: {id: $id, message: $message}}' > push.json
+          status=$(curl -sS -o response.json -w '%{http_code}' "$WEBHOOK" \
+            -H 'Content-Type: application/json' -H 'X-GitHub-Event: push' -d @push.json)
+          cat response.json
+          test "$status" = 200

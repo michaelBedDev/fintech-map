@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { makeProfile } from "@/test/profiles";
-import { isInsideProvince, provinceCenters, type ProvinceCollection } from "./geo";
+import { isInsideProvince, type ProvinceCollection, provinceCenters } from "./geo";
 import { groupByProvince, placeMarkers } from "./markers";
 import { provinceStyle } from "./provinceStyle";
 
@@ -13,7 +13,15 @@ const provinces: ProvinceCollection = {
       properties: { name: "Lugo" },
       geometry: {
         type: "Polygon",
-        coordinates: [[[0, 40], [2, 40], [2, 42], [0, 42], [0, 40]]],
+        coordinates: [
+          [
+            [0, 40],
+            [2, 40],
+            [2, 42],
+            [0, 42],
+            [0, 40],
+          ],
+        ],
       },
     },
   ],

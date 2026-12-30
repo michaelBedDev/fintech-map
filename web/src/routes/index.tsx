@@ -2,7 +2,7 @@ import { CatchBoundary, createFileRoute, Link } from "@tanstack/react-router";
 import { Header } from "@/app/layout/Header";
 import { ChatPanel } from "@/features/chat";
 import { CommunityMap } from "@/features/map";
-import { isLocated, useMe, useProfiles, type Profile } from "@/features/profiles";
+import { isLocated, type Profile, useMe, useProfiles } from "@/features/profiles";
 import { Badge } from "@/shared/ui/badge";
 
 export const Route = createFileRoute("/")({ component: HomePage });

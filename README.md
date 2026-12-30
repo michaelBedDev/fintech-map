@@ -9,7 +9,7 @@ charla en un chat por provincia y otro global.
 | [`api/`](api) | FastAPI, SQLModel, Alembic, PostgreSQL |
 
 Se entra solo con X, a través de [Clerk](https://clerk.com). Para ponerlo en
-producción, ver [DEPLOY.md](DEPLOY.md).
+producción, ver [DEPLOY.md](DEPLOY.md). Licencia [MIT](LICENSE).
 
 ## Desarrollo
 
@@ -32,15 +32,13 @@ pnpm install
 pnpm dev                          # http://localhost:3000
 ```
 
-### Comprobaciones
-
-```bash
-cd api && uv run ruff check . && uv run mypy && uv run pytest   # necesita la base finxmap_test
-cd web && pnpm typecheck && pnpm test && pnpm build
-```
+### Tests
 
 La base de los tests se crea una vez:
 `docker compose -f docker-compose.dev.yml exec db createdb -U finxmap finxmap_test`
+
+Las normas de código y las comprobaciones que hay que pasar están en
+[CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Arquitectura
 

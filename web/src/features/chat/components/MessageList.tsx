@@ -14,6 +14,7 @@ export function MessageList({ messages, myId }: MessageListProps) {
   const lastId = messages.at(-1)?.id;
 
   // Al llegar un mensaje o cambiar de canal, al final de la conversación.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `lastId` es lo que avisa.
   useEffect(() => {
     const list = listRef.current;
     if (list) list.scrollTop = list.scrollHeight;

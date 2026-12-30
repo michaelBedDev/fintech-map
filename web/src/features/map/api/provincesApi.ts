@@ -8,9 +8,7 @@ const MAPS = [
 ];
 
 export async function fetchProvinces(): Promise<ProvinceCollection> {
-  const maps = await Promise.all(
-    MAPS.map((url) => fetchMap<ProvinceCollection>(url)),
-  );
+  const maps = await Promise.all(MAPS.map((url) => fetchMap<ProvinceCollection>(url)));
   return {
     type: "FeatureCollection",
     features: maps.flatMap((map) => map.features),

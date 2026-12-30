@@ -36,8 +36,21 @@ asyncio_default_test_loop_scope = "session"
 target-version = "py313"
 
 [tool.ruff.lint]
-select = ["E", "F", "W", "I", "B", "UP", "SIM", "FAST"]
-ignore = ["E501"]
+select = [
+    "E", "W", "F", # errores y estilo básicos
+    "I",           # orden de los imports
+    "B",           # fallos frecuentes
+    "C4", "SIM",   # simplificaciones
+    "C90",         # complejidad
+    "UP",          # sintaxis moderna
+    "ARG",         # argumentos sin usar
+    "T20",         # print olvidados
+    "FAST",        # FastAPI
+]
+ignore = ["E501"] # de la longitud se ocupa el formateador
+
+[tool.ruff.lint.mccabe]
+max-complexity = 10
 
 [tool.ruff.lint.isort]
 # La carpeta alembic/ no es el paquete alembic.
@@ -46,6 +59,10 @@ known-third-party = ["alembic"]
 [tool.ruff.lint.per-file-ignores]
 # Las variables de entorno van antes de importar la app.
 "tests/conftest.py" = ["E402"]
+# Hay fixtures que solo se piden para que se ejecuten.
+"tests/*" = ["ARG"]
+# Su salida es el SQL.
+"scripts/*" = ["T20"]
 
 [tool.mypy]
 strict = true

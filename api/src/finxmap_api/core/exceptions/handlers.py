@@ -34,13 +34,13 @@ _EXCEPTION_STATUS: dict[type[Exception], int] = {
 def _make_handler(
     status_code: int,
 ) -> Callable[[Request, Exception], Awaitable[JSONResponse]]:
-    async def handler(request: Request, exc: Exception) -> JSONResponse:
+    async def handler(_request: Request, exc: Exception) -> JSONResponse:
         return JSONResponse(status_code=status_code, content={"detail": str(exc)})
 
     return handler
 
 
-async def _invalid_request(request: Request, exc: Exception) -> JSONResponse:
+async def _invalid_request(_request: Request, _exc: Exception) -> JSONResponse:
     """La respuesta de FastAPI repite lo recibido, y con un NaN ni se puede generar."""
     return JSONResponse(status_code=422, content={"detail": "Datos no válidos"})
 

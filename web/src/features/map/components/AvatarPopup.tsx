@@ -1,4 +1,4 @@
-import { displayName, ProfileAvatar, type Profile } from "@/features/profiles";
+import { displayName, type Profile, ProfileAvatar } from "@/features/profiles";
 import { XIcon } from "@/shared/components/Icons";
 
 export function AvatarPopup({ profile }: { profile: Profile }) {

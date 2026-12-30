@@ -1,6 +1,6 @@
 import { useCallback } from "react";
 import { toast } from "sonner";
-import { useSetMarker, type Profile } from "@/features/profiles";
+import { type Profile, useSetMarker } from "@/features/profiles";
 import { isInsideProvince, type Point, type ProvinceCollection } from "../lib/geo";
 
 /** Guarda la posición elegida al arrastrar mi avatar. Devuelve false si no vale. */

@@ -24,8 +24,8 @@ export function DeleteAccountDialog({ open, onOpenChange }: DeleteAccountDialogP
         <AlertDialogHeader>
           <AlertDialogTitle>¿Eliminar tu cuenta?</AlertDialogTitle>
           <AlertDialogDescription>
-            Se borrarán tu perfil, tu provincia y tus mensajes de forma permanente.
-            Esta acción no se puede deshacer.
+            Se borrarán tu perfil, tu provincia y tus mensajes de forma permanente. Esta
+            acción no se puede deshacer.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>

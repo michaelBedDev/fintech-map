@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { toast } from "sonner";
-import { useSetProvince, type Profile } from "@/features/profiles";
+import { type Profile, useSetProvince } from "@/features/profiles";
 
 /** Elegir provincia: clic en el mapa → confirmar → guardar. */
 export function useProvinceSelection(me: Profile | undefined) {
@@ -28,5 +28,12 @@ export function useProvinceSelection(me: Profile | undefined) {
       },
     });
 
-  return { candidate, isOpen, isSaving, select, confirm, cancel: () => setIsOpen(false) };
+  return {
+    candidate,
+    isOpen,
+    isSaving,
+    select,
+    confirm,
+    cancel: () => setIsOpen(false),
+  };
 }

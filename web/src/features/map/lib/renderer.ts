@@ -1,4 +1,4 @@
-import { svg, type Renderer } from "leaflet";
+import { type Renderer, svg } from "leaflet";
 
 /**
  * Leaflet no redibuja hasta que termina el movimiento. Un arrastre recorre como

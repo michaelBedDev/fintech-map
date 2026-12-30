@@ -1,6 +1,6 @@
-import { useState } from "react";
 import { LogOut, Trash2 } from "lucide-react";
-import { useSignOut, type SessionUser } from "@/features/auth";
+import { useState } from "react";
+import { type SessionUser, useSignOut } from "@/features/auth";
 import { DeleteAccountDialog, ProfileAvatar } from "@/features/profiles";
 import { Button } from "@/shared/ui/button";
 import {

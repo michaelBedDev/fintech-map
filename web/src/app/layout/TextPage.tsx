@@ -1,5 +1,5 @@
-import type { ReactNode } from "react";
 import { ArrowLeft } from "lucide-react";
+import type { ReactNode } from "react";
 import { IconLink } from "@/shared/components/IconLink";
 
 /** Página de solo texto, con cabecera para volver al mapa. */

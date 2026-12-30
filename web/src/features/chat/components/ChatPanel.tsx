@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { LocatedProfile } from "@/features/profiles";
-import { CloseIcon, ChatIcon } from "@/shared/components/Icons";
+import { ChatIcon, CloseIcon } from "@/shared/components/Icons";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";

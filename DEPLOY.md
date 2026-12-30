@@ -1,7 +1,8 @@
 # Desplegar FinXMap en un VPS con Dokploy
 
-`docker-compose.prod.yml` levanta la base de datos, las migraciones, la API y la
-web. Solo la web es accesible desde fuera.
+`docker-compose.prod.yml` levanta las migraciones, la API y la web, que es la única
+accesible desde fuera. La base de datos va en el Postgres central del servidor, un
+servicio aparte de Dokploy que comparten varios proyectos.
 
 En local (ver [README.md](README.md)) se usa la instancia de desarrollo de Clerk,
 `pk_test_`, con sus credenciales de X. Producción lleva la suya, `pk_live_`, con
@@ -33,38 +34,65 @@ No llevan ninguna clave: se leen de las variables al arrancar.
 La primera vez hay que hacer públicos los dos paquetes, `finxmap-api` y
 `finxmap-web`: *Package settings* → *Change visibility*.
 
-## 4. Dokploy
+## 4. Base de datos
 
-1. Crear un servicio **Compose** con este repositorio y la ruta
-   `docker-compose.prod.yml`. Desactivar *Autodeploy*: desplegaría antes de que
-   GitHub termine las imágenes.
+En el Postgres central, con su usuario administrador, una sola vez:
+
+```bash
+ssh -t SERVIDOR docker exec -it CONTENEDOR_POSTGRES psql -U ADMIN -d postgres
+```
+
+```sql
+CREATE ROLE finxmap LOGIN CONNECTION LIMIT 20;
+\password finxmap
+CREATE DATABASE finxmap OWNER finxmap;
+REVOKE ALL ON DATABASE finxmap FROM PUBLIC;
+```
+
+`\password` la pide sin dejarla en ningún historial. El usuario solo es dueño de su
+base: no tiene permiso sobre las tablas de los demás proyectos.
+
+## 5. Dokploy
+
+1. Crear un servicio **Compose** con la ruta `docker-compose.prod.yml`. Como
+   proveedor, **Git** con la dirección `https://` del repositorio, y no *GitHub*:
+   con ese, Dokploy desplegaría en cada push, antes de que las imágenes estén listas.
 2. Definir las variables:
 
    | Variable | Valor |
    | --- | --- |
-   | `DB_PASSWORD` | `openssl rand -hex 32` (en hexadecimal: Dokploy altera `#` y `$`) |
+   | `DB_HOST` | el *Internal Host* del Postgres central |
+   | `DB_PASSWORD` | la del usuario `finxmap`, de `openssl rand -hex 32` (Dokploy altera `#` y `$`) |
    | `CLERK_PUBLISHABLE_KEY` | `pk_live_...` |
    | `CLERK_SECRET_KEY` | `sk_live_...` |
    | `ALLOWED_ORIGINS` | `https://` + el dominio, sin barra final |
    | `IMAGE_TAG` | opcional: el commit al que volver atrás |
 
-3. Añadir el dominio apuntando al servicio `web`, puerto **8080**, con HTTPS.
+3. Añadir el dominio apuntando al servicio `finxmap-web`, puerto **8080**, con HTTPS.
 4. Apuntar el DNS del dominio al servidor y desplegar. En Cloudflare puede ir con
    proxy, que oculta la IP del servidor; los CNAME de Clerk, no.
 
-`DB_PASSWORD` solo se aplica al crear la base: cambiarla después en el panel no
-cambia la del Postgres.
+### Despliegue automático
 
-Para publicar cambios: push, esperar a que el workflow termine y *Deploy* en Dokploy.
-Para volver atrás, `IMAGE_TAG` con el commit anterior completo.
+Al fusionar en `main`, GitHub pasa las comprobaciones, construye las imágenes y avisa a
+Dokploy. Si algo falla, producción se queda como estaba. Para activarlo:
 
-## 5. Comprobar
+1. En Dokploy, dejar *Autodeploy* activado y copiar la *Webhook URL* de la pestaña
+   *Deployments*.
+2. En GitHub, *Settings* → *Environments* → `production`: limitarlo a la rama `main` y
+   guardar ahí la dirección como secreto `DOKPLOY_WEBHOOK`. Quien la tenga puede
+   desplegar, aunque solo este servicio.
+
+Las demás ramas se despliegan a mano. Para volver atrás, `IMAGE_TAG` con el commit
+anterior completo y *Deploy*.
+
+## 6. Comprobar
 
 - `https://DOMINIO/api/v1/utils/health` responde.
 - Entrar con X, elegir provincia y escribir en el chat con otra ventana abierta:
   el mensaje tiene que aparecer sin recargar.
 
-## 6. Datos de Supabase
+## 7. Datos de Supabase
 
 Solo una vez, con la web nueva ya desplegada y justo antes de redirigir la
 antigua: lo que se escriba en ella después del volcado se pierde. La dirección
@@ -75,7 +103,7 @@ contraseña, `pg_dump` la pide. En local:
 pg_dump "postgresql://postgres.PROYECTO@HOST:5432/postgres" --data-only \
   -t auth.identities -t public.profiles -t public.mensajes_chat -f ~/supabase.sql
 python api/scripts/import_supabase.py ~/supabase.sql ~/STORAGE.zip > ~/import.sql
-ssh SERVIDOR 'docker exec -i CONTENEDOR_DB psql -U finxmap' < ~/import.sql
+ssh SERVIDOR 'docker exec -i CONTENEDOR_POSTGRES psql -U finxmap' < ~/import.sql
 ```
 
 El zip son las fotos de los usuarios: *Download backups* → *storage*. Es opcional; sin
@@ -88,7 +116,7 @@ duplica nada, pero devolvería a quien haya borrado su cuenta entretanto.
 Los tres archivos llevan datos personales: fuera del repositorio, y borrarlos al
 terminar.
 
-## 7. Redirigir la web antigua
+## 8. Redirigir la web antigua
 
 `fintech-map.vercel.app` redirige con `vercel-redirect/vercel.json`. Vercel publica
 `main`, así que el orden importa:
@@ -96,8 +124,8 @@ terminar.
 1. Hasta entonces, Dokploy despliega la rama `feature/clerk-fastapi`.
 2. En Vercel, *Settings* → *Build and Deployment* → *Root Directory*:
    `vercel-redirect`. No afecta a lo que ya está publicado.
-3. Importar los datos (paso 6) y fusionar en `main`: Vercel publica la redirección.
-4. Cuando el workflow termine, pasar Dokploy a la rama `main` y desplegar.
+3. Importar los datos (paso 7) y fusionar en `main`: Vercel publica la redirección.
+4. Pasar Dokploy a la rama `main` y desplegar. Desde aquí ya es automático.
 5. Pasados unos días sin problemas, `"permanent": true`.
 
 El proyecto de Vercel no se puede borrar: la redirección vive en él.
@@ -106,7 +134,7 @@ El proyecto de Vercel no se puede borrar: la redirección vive en él.
 
 - Los límites de peticiones van por IP y dependen de la que pasan Traefik y
   Cloudflare (sus rangos están en `web/nginx.conf.template`). Tras
-  desplegar, los logs de `web` tienen que mostrar IP públicas distintas; si todas
+  desplegar, los logs de `finxmap-web` tienen que mostrar IP públicas distintas; si todas
   son la misma, los visitantes comparten el límite y verán errores 429.
 - Los parches de las imágenes base entran al construir: conviene lanzar el workflow
   a mano y desplegar de vez en cuando, aunque el código no cambie.
@@ -115,9 +143,34 @@ El proyecto de Vercel no se puede borrar: la redirección vive en él.
 
 ## Copias de seguridad
 
-La base vive en el volumen `db` de este compose; ninguna copia de otro proyecto
-la incluye. Programar una copia en Dokploy y probar a restaurarla. A mano:
+Dokploy copia base por base: que otra del mismo Postgres tenga copia no incluye esta.
+En el servicio del Postgres central, *Backups* → *Create Backup*:
+
+| Campo | Valor |
+| --- | --- |
+| Destination | un almacenamiento externo (S3, Backblaze B2...), nunca el propio servidor |
+| Database | `finxmap` |
+| Schedule | `0 4 * * *` (cada noche) |
+| Prefix | `finxmap/` |
+| Keep the latest | `14` |
+
+Lanzar la primera a mano y activar en *Notifications* el aviso de copias, para
+enterarse si un día fallan.
+
+Una copia que no se ha restaurado no es una copia. Para probarla, descargarla y en
+local, con la base de `docker-compose.dev.yml` levantada:
 
 ```bash
-docker exec CONTENEDOR_DB pg_dump -U finxmap -Fc finxmap > finxmap.dump
+docker compose -f docker-compose.dev.yml exec db createdb -U finxmap prueba
+gunzip -c COPIA.sql.gz | docker compose -f docker-compose.dev.yml exec -T db \
+  pg_restore -U finxmap -d prueba --no-owner
+docker compose -f docker-compose.dev.yml exec db \
+  psql -U finxmap -d prueba -c 'SELECT count(*) FROM profiles'
+docker compose -f docker-compose.dev.yml exec db dropdb -U finxmap prueba
+```
+
+A mano, antes de un cambio delicado:
+
+```bash
+ssh SERVIDOR 'docker exec CONTENEDOR_POSTGRES pg_dump -U finxmap -Fc finxmap' > finxmap.dump
 ```
