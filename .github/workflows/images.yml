@@ -1,10 +1,10 @@
-# Construye las imágenes de producción: el servidor no tiene memoria para hacerlo.
-# Dokploy solo las descarga. Ver DEPLOY.md.
+# Construye las imágenes: `latest` desde main (producción) y `pre` desde pre. El
+# servidor no tiene memoria para hacerlo: Dokploy solo las descarga. Ver DEPLOY.md.
 name: Imágenes
 
 on:
   push:
-    branches: [main, feature/clerk-fastapi]
+    branches: [main, pre]
     paths: [api/**, web/**, .github/workflows/images.yml]
   # A mano, para recoger parches de las imágenes base sin cambiar el código.
   workflow_dispatch:
@@ -26,22 +26,20 @@ jobs:
           persist-credentials: false
 
       - name: Construir
-        env:
-          # Es pública: acaba dentro del JavaScript de la web.
-          CLERK_PUBLISHABLE_KEY: ${{ vars.CLERK_PUBLISHABLE_KEY }}
         run: |
           docker build --pull -t ghcr.io/michaelbeddev/finxmap-api ./api
-          docker build --pull -t ghcr.io/michaelbeddev/finxmap-web \
-            --build-arg VITE_CLERK_PUBLISHABLE_KEY="$CLERK_PUBLISHABLE_KEY" ./web
+          docker build --pull -t ghcr.io/michaelbeddev/finxmap-web ./web
 
       - name: Publicar
         env:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name == 'main' && 'latest' || 'pre' }}
         run: |
           echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           for image in api web; do
             name=ghcr.io/michaelbeddev/finxmap-$image
             docker tag "$name" "$name:$GITHUB_SHA" # para poder volver atrás
+            docker tag "$name" "$name:$TAG"
             docker push "$name:$GITHUB_SHA"
-            docker push "$name:latest"
+            docker push "$name:$TAG"
           done

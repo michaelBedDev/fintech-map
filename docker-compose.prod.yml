@@ -1,6 +1,7 @@
-# Producción, desplegado con Dokploy. Las variables se definen en su panel y las
-# obligatorias llevan `:?` para que falle nombrando la que falta. Las imágenes las
-# construye GitHub (.github/workflows/images.yml). Ver DEPLOY.md.
+# Pre y producción, desplegados con Dokploy: un servicio para cada uno, que solo se
+# diferencian en las variables. Se definen en su panel y las obligatorias llevan `:?`
+# para que falle nombrando la que falta. Las imágenes las construye GitHub
+# (.github/workflows/images.yml). Ver DEPLOY.md.
 name: finxmap
 
 # El servidor lo comparten otros proyectos: ni la memoria ni los logs de este
@@ -40,7 +41,7 @@ services:
   # Aplica las migraciones y termina.
   migrate:
     <<: *hardened
-    image: &api_image ghcr.io/michaelbeddev/finxmap-api:latest
+    image: &api_image ghcr.io/michaelbeddev/finxmap-api:${IMAGE_TAG:-latest}
     pull_policy: always
     command: ["alembic", "upgrade", "head"]
     environment: &api_env
@@ -81,8 +82,10 @@ services:
   # proyectos del servidor, así que ni la API ni la base de datos entran en ella.
   web:
     <<: *hardened
-    image: ghcr.io/michaelbeddev/finxmap-web:latest
+    image: ghcr.io/michaelbeddev/finxmap-web:${IMAGE_TAG:-latest}
     pull_policy: always
+    environment:
+      CLERK_PUBLISHABLE_KEY: ${CLERK_PUBLISHABLE_KEY:?}
     networks:
       - default
       - dokploy-network
