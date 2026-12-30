@@ -1,5 +1,5 @@
 # Comprueba el código, construye las imágenes (el servidor no tiene memoria para
-# hacerlo) y, en main, le pide a Dokploy que las despliegue. Ver DEPLOY.md.
+# hacerlo) y, en main, las despliega. Ver DEPLOY.md.
 name: Publicar
 
 on:
@@ -46,27 +46,20 @@ jobs:
             docker push "$name:latest"
           done
 
+  # Dokploy despliega la rama `production` y GitHub le avisa cuando cambia. Solo se mueve
+  # aquí, con las imágenes ya publicadas.
   deploy:
     needs: build
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    permissions: {}
+    permissions:
+      contents: write
     environment:
       name: production
       url: https://finxmap.michaelbed.dev
     steps:
-      # Dokploy espera el aviso de un push de GitHub y responde 301 si la rama no es
-      # la suya, así que solo vale un 200.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
       - name: Desplegar
-        env:
-          WEBHOOK: ${{ secrets.DOKPLOY_WEBHOOK }}
-          MESSAGE: ${{ github.event.head_commit.message || 'A mano' }}
-        run: |
-          jq -n --arg ref "$GITHUB_REF" --arg id "$GITHUB_SHA" --arg message "$MESSAGE" \
-            '{ref: $ref, head_commit: {id: $id, message: $message}}' > push.json
-          status=$(curl -sS -o response.json -w '%{http_code}' "$WEBHOOK" \
-            -H 'Content-Type: application/json' -H 'X-GitHub-Event: push' -d @push.json)
-          # Solo el mensaje: una página de error repite la dirección, y el log es público.
-          echo "Dokploy: $status $(jq -r '.message?' response.json 2> /dev/null || true)"
-          test "$status" = 200
+        run: git push origin HEAD:refs/heads/production
