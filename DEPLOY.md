@@ -88,9 +88,27 @@ anterior completo y *Deploy*.
 
 ## 6. Comprobar
 
-- `https://DOMINIO/api/v1/utils/health` responde.
-- Entrar con X, elegir provincia y escribir en el chat con otra ventana abierta:
-  el mensaje tiene que aparecer sin recargar.
+Tras el primer despliegue, antes de traer los datos:
+
+- [ ] `https://DOMINIO/api/v1/utils/health` responde y `https://DOMINIO/api/docs` da 404.
+- [ ] En Dokploy, `finxmap-api` está *healthy* y `finxmap-migrate` terminó con código 0.
+- [ ] Entrar con X, elegir provincia, mover el marcador, salir y volver a entrar.
+- [ ] Escribir en el chat con otra ventana abierta: el mensaje aparece sin recargar.
+- [ ] Lo mismo desde un móvil, con datos y no con la wifi.
+- [ ] La consola del navegador no enseña errores de *Content Security Policy*.
+- [ ] Los logs de `finxmap-web` muestran IP distintas, y no son las de Cloudflare.
+- [ ] Borrar una cuenta de prueba la quita del mapa y de Clerk.
+- [ ] `free -h` en el servidor: queda memoria para los demás proyectos, que siguen bien.
+- [ ] La primera copia de seguridad está en el almacenamiento externo y se restaura.
+
+Tras importar los datos y redirigir la web antigua:
+
+- [ ] El número de perfiles coincide con el que enseñó la importación.
+- [ ] Alguien de la web antigua entra y conserva su provincia y sus mensajes.
+- [ ] `https://fintech-map.vercel.app/privacy` lleva a `https://DOMINIO/privacy`.
+- [ ] Una fusión en `main` pasa las comprobaciones y se despliega sola.
+- [ ] `main` está protegida: solo pull requests, con `api` y `web` en verde.
+- [ ] Los volcados con datos personales están borrados.
 
 ## 7. Datos de Supabase
 

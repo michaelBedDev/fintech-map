@@ -1,7 +1,8 @@
-# Solo la base de datos: la API y la web se arrancan a mano (ver README).
+# Solo la base de datos: la API y la web se arrancan a mano (ver README). La versión
+# de Postgres es la de producción, para que sus copias se puedan restaurar aquí.
 services:
   db:
-    image: postgres:17-alpine
+    image: postgres:18-alpine
     environment:
       POSTGRES_USER: finxmap
       POSTGRES_PASSWORD: finxmap
@@ -9,7 +10,7 @@ services:
     ports:
       - "127.0.0.1:5432:5432"
     volumes:
-      - db:/var/lib/postgresql/data
+      - db18:/var/lib/postgresql
 
 volumes:
-  db:
+  db18:
