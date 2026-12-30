@@ -67,5 +67,6 @@ jobs:
             '{ref: $ref, head_commit: {id: $id, message: $message}}' > push.json
           status=$(curl -sS -o response.json -w '%{http_code}' "$WEBHOOK" \
             -H 'Content-Type: application/json' -H 'X-GitHub-Event: push' -d @push.json)
-          cat response.json
+          # Solo el mensaje: una página de error repite la dirección, y el log es público.
+          echo "Dokploy: $status $(jq -r '.message?' response.json 2> /dev/null || true)"
           test "$status" = 200

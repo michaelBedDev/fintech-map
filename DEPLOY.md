@@ -84,6 +84,11 @@ Dokploy. Si algo falla, producción se queda como estaba. Para activarlo:
    guardar ahí la dirección como secreto `DOKPLOY_WEBHOOK`. Quien la tenga puede
    desplegar, aunque solo este servicio.
 
+Si el panel de Dokploy está detrás de Cloudflare, su comprobación de navegador bloquea a
+GitHub (el paso `deploy` enseña un 403). Hay que saltársela solo en esa ruta: en
+*Security rules*, una regla *Skip* y la primera de la lista, con
+`http.host eq "PANEL" and starts_with(http.request.uri.path, "/api/deploy/compose/")`.
+
 Las demás ramas se despliegan a mano. Para volver atrás, `IMAGE_TAG` con el commit
 anterior completo y *Deploy*.
 
