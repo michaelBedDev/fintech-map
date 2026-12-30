@@ -1,6 +1,6 @@
 """Un error de verdad, desde la petición hasta lo que saldría hacia Sentry."""
 
-import json
+import logging
 
 import httpx
 import pytest
@@ -19,8 +19,10 @@ class FakeTransport(Transport):
     def __init__(self) -> None:
         super().__init__()
         self.events = []
+        self.raw = b""
 
     def capture_envelope(self, envelope) -> None:
+        self.raw += envelope.serialize()
         if event := envelope.get_event():
             self.events.append(event)
 
@@ -31,7 +33,7 @@ def sent(monkeypatch):
     init_sentry()
     client = sentry_sdk.get_client()
     client.transport = FakeTransport()
-    yield client.transport.events
+    yield client.transport
     sentry_sdk.get_global_scope().set_client(None)
 
 
@@ -54,20 +56,23 @@ async def test_unexpected_error_is_sent_without_personal_data(app, sent):
         )
 
     assert response.status_code == 500
-    [event] = sent
+    # La línea de acceso de uvicorn, que lleva la IP.
+    logging.getLogger("uvicorn.access").warning('%s - "PUT /me/provincia"', IP)
+    sentry_sdk.flush()
+
+    [event] = sent.events
     assert event["exception"]["values"][-1]["value"] == "se ha roto"
     assert event["request"]["url"].endswith("/api/v1/me/provincia")
-    dump = json.dumps(event, default=str)
     token = headers["Authorization"].removeprefix("Bearer ")
     for private in (IP, token, "galleta", "Lugo", "user_1"):
-        assert private not in dump
+        assert private.encode() not in sent.raw
 
 
 async def test_clerk_failure_is_sent(client, identity, sent):
     await client.get("/me", headers=auth())
     identity.down = True
     assert (await client.delete("/me", headers=auth())).status_code == 502
-    [event] = sent
+    [event] = sent.events
     assert event["exception"]["values"][-1]["type"] == "IdentityProviderError"
 
 
@@ -75,4 +80,4 @@ async def test_user_errors_are_not_sent(client, sent):
     assert (await client.get("/me")).status_code == 401
     response = await client.put("/me/provincia", json={}, headers=auth())
     assert response.status_code == 422
-    assert sent == []
+    assert sent.events == []

@@ -17,8 +17,9 @@ def init_sentry() -> None:
         return
     sentry_sdk.init(
         dsn=settings.SENTRY_DSN,
-        # Los errores que sí se responden (Clerk caído) solo pasan por el log.
-        integrations=[LoggingIntegration(event_level=logging.ERROR)],
+        # Los errores que sí se responden (Clerk caído) solo pasan por el log. El resto
+        # del log no se envía (level): uvicorn escribe la IP de cada visita.
+        integrations=[LoggingIntegration(level=None, event_level=logging.ERROR)],
         data_collection={
             "user_info": False,
             "cookies": {"mode": "off"},
