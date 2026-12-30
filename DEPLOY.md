@@ -1,28 +1,17 @@
 # Desplegar FinXMap en un VPS con Dokploy
 
 `docker-compose.prod.yml` levanta la base de datos, las migraciones, la API y la
-web. Solo la web es accesible desde fuera. Hay dos entornos, con el mismo compose y
-cada uno con su base de datos:
+web. Solo la web es accesible desde fuera.
 
-| | Pre | Producción |
-| --- | --- | --- |
-| Dominio | `finxmap-pre.michaelbed.dev` | `finxmap.michaelbed.dev` |
-| Rama e imagen (`IMAGE_TAG`) | `pre` | `main`, `latest` |
-| Instancia de Clerk | desarrollo (`pk_test_`) | producción (`pk_live_`) |
-| Credenciales de X | las compartidas de Clerk | las propias |
-
-Los dos registros DNS, en Cloudflare, sin proxy (*DNS only*): con él, los límites
-por IP de nginx verían la de Cloudflare y no la del visitante.
+En local (ver [README.md](README.md)) se usa la instancia de desarrollo de Clerk,
+`pk_test_`, con sus credenciales de X. Producción lleva la suya, `pk_live_`, con
+credenciales propias.
 
 ## 1. Clerk
 
-Pre no necesita nada: usa la instancia de desarrollo, que admite hasta 100 usuarios.
-Clerk avisa de que dos instancias bajo el mismo dominio raíz pueden estorbarse; si
-pasa, pre necesita un dominio raíz distinto. Para producción:
-
 1. Crear la aplicación y, dentro, la instancia de **producción** con el dominio
-   de la web. Clerk da unos registros CNAME que hay que añadir en el DNS, también
-   sin proxy.
+   de la web. Clerk da unos registros CNAME que hay que añadir en el DNS, sin
+   proxy (en Cloudflare, *DNS only*).
 2. En los métodos de entrada, dejar **solo X**: ni email, ni contraseña, ni
    teléfono. El email no puede ser obligatorio, porque X puede no darlo y el alta
    se quedaría a medias.
@@ -38,18 +27,15 @@ pegan en Clerk.
 ## 3. Imágenes
 
 El servidor no tiene memoria para compilar la web: las imágenes las construye
-GitHub (`.github/workflows/images.yml`) con cada push a `pre` o a `main`, y el
-servidor las descarga. No llevan ninguna clave: cada entorno pone las suyas al
-arrancar, así que lo probado en pre es lo mismo que sale a producción.
+GitHub (`.github/workflows/images.yml`) con cada push y el servidor las descarga.
+No llevan ninguna clave: se leen de las variables al arrancar.
 
 La primera vez hay que hacer públicos los dos paquetes, `finxmap-api` y
 `finxmap-web`: *Package settings* → *Change visibility*.
 
 ## 4. Dokploy
 
-Una vez por entorno:
-
-1. Crear un servicio **Compose** con este repositorio, su rama y la ruta
+1. Crear un servicio **Compose** con este repositorio y la ruta
    `docker-compose.prod.yml`. Desactivar *Autodeploy*: desplegaría antes de que
    GitHub termine las imágenes.
 2. Definir las variables:
@@ -57,20 +43,20 @@ Una vez por entorno:
    | Variable | Valor |
    | --- | --- |
    | `DB_PASSWORD` | `openssl rand -hex 32` (en hexadecimal: Dokploy altera `#` y `$`) |
-   | `CLERK_PUBLISHABLE_KEY` | `pk_test_...` en pre, `pk_live_...` en producción |
-   | `CLERK_SECRET_KEY` | la pareja de la anterior: `sk_test_...` o `sk_live_...` |
+   | `CLERK_PUBLISHABLE_KEY` | `pk_live_...` |
+   | `CLERK_SECRET_KEY` | `sk_live_...` |
    | `ALLOWED_ORIGINS` | `https://` + el dominio, sin barra final |
-   | `IMAGE_TAG` | `pre` en pre; en producción no hace falta |
+   | `IMAGE_TAG` | opcional: el commit al que volver atrás |
 
 3. Añadir el dominio apuntando al servicio `web`, puerto **8080**, con HTTPS.
-4. Apuntar el DNS del dominio al servidor y desplegar.
+4. Apuntar el DNS del dominio al servidor y desplegar. En Cloudflare, *DNS only*: con
+   el proxy, los límites por IP de nginx verían la suya y no la del visitante.
 
 `DB_PASSWORD` solo se aplica al crear la base: cambiarla después en el panel no
 cambia la del Postgres.
 
-Para publicar cambios: push a `pre`, esperar al workflow, *Deploy* en el servicio de
-pre y probar; después, pull request a `main` y lo mismo en producción. Para volver
-atrás, `IMAGE_TAG` con el commit anterior.
+Para publicar cambios: push, esperar a que el workflow termine y *Deploy* en Dokploy.
+Para volver atrás, `IMAGE_TAG` con el commit anterior completo.
 
 ## 5. Comprobar
 
@@ -107,12 +93,11 @@ terminar.
 `fintech-map.vercel.app` redirige con `vercel-redirect/vercel.json`. Vercel publica
 `main`, así que el orden importa:
 
-1. Hasta entonces, producción se despliega desde la rama `pre` con `IMAGE_TAG=pre`.
+1. Hasta entonces, Dokploy despliega la rama `feature/clerk-fastapi`.
 2. En Vercel, *Settings* → *Build and Deployment* → *Root Directory*:
    `vercel-redirect`. No afecta a lo que ya está publicado.
 3. Importar los datos (paso 6) y fusionar en `main`: Vercel publica la redirección.
-4. Cuando el workflow termine, pasar producción a la rama `main`, quitar `IMAGE_TAG`
-   y desplegar.
+4. Cuando el workflow termine, pasar Dokploy a la rama `main` y desplegar.
 5. Pasados unos días sin problemas, `"permanent": true`.
 
 El proyecto de Vercel no se puede borrar: la redirección vive en él.

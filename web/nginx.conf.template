@@ -62,7 +62,7 @@ server {
         return 404;
     }
 
-    # Lo que cambia entre pre y producción. Sustituye al public/config.js de desarrollo.
+    # Lo que cambia en cada despliegue. Sustituye al public/config.js de desarrollo.
     location = /config.js {
         default_type application/javascript;
         expires -1;

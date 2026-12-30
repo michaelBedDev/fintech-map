@@ -1,7 +1,6 @@
-# Pre y producción, desplegados con Dokploy: un servicio para cada uno, que solo se
-# diferencian en las variables. Se definen en su panel y las obligatorias llevan `:?`
-# para que falle nombrando la que falta. Las imágenes las construye GitHub
-# (.github/workflows/images.yml). Ver DEPLOY.md.
+# Producción, desplegado con Dokploy. Las variables se definen en su panel y las
+# obligatorias llevan `:?` para que falle nombrando la que falta. Las imágenes las
+# construye GitHub (.github/workflows/images.yml). Ver DEPLOY.md.
 name: finxmap
 
 # El servidor lo comparten otros proyectos: ni la memoria ni los logs de este

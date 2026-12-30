@@ -1,10 +1,10 @@
-# Construye las imágenes: `latest` desde main (producción) y `pre` desde pre. El
-# servidor no tiene memoria para hacerlo: Dokploy solo las descarga. Ver DEPLOY.md.
+# Construye las imágenes de producción: el servidor no tiene memoria para hacerlo.
+# Dokploy solo las descarga. Ver DEPLOY.md.
 name: Imágenes
 
 on:
   push:
-    branches: [main, pre]
+    branches: [main, feature/clerk-fastapi]
     paths: [api/**, web/**, .github/workflows/images.yml]
   # A mano, para recoger parches de las imágenes base sin cambiar el código.
   workflow_dispatch:
@@ -33,13 +33,11 @@ jobs:
       - name: Publicar
         env:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: ${{ github.ref_name == 'main' && 'latest' || 'pre' }}
         run: |
           echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           for image in api web; do
             name=ghcr.io/michaelbeddev/finxmap-$image
             docker tag "$name" "$name:$GITHUB_SHA" # para poder volver atrás
-            docker tag "$name" "$name:$TAG"
             docker push "$name:$GITHUB_SHA"
-            docker push "$name:$TAG"
+            docker push "$name:latest"
           done
