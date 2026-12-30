@@ -66,6 +66,7 @@ base: no tiene permiso sobre las tablas de los demás proyectos.
    | `CLERK_PUBLISHABLE_KEY` | `pk_live_...` |
    | `CLERK_SECRET_KEY` | `sk_live_...` |
    | `ALLOWED_ORIGINS` | `https://` + el dominio, sin barra final |
+   | `SENTRY_DSN` | opcional: la dirección del proyecto de Sentry que recibe los errores |
    | `IMAGE_TAG` | opcional: el commit al que volver atrás |
 
 3. Añadir el dominio apuntando al servicio `finxmap-web`, puerto **8080**, con HTTPS.

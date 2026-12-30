@@ -19,6 +19,9 @@ class Settings(BaseSettings):
     # Orígenes de la web (coma-separado). Se comparan con el `azp` del token.
     ALLOWED_ORIGINS: str = "http://localhost:3000"
 
+    # Vacío, no se avisa de los errores a nadie.
+    SENTRY_DSN: str = ""
+
     model_config = SettingsConfigDict(
         # Los tests lo apuntan a os.devnull para no depender del .env local.
         env_file=os.getenv("FINXMAP_API_ENV_FILE", ".env"),
