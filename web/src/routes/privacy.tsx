@@ -76,6 +76,10 @@ function PrivacyPage() {
           <li>
             <strong>Netcup:</strong> alojamiento de la web y de la base de datos.
           </li>
+          <li>
+            <strong>Cloudflare:</strong> protección de la web; las visitas pasan por
+            su red.
+          </li>
         </ul>
       </TextSection>
 

@@ -49,8 +49,8 @@ La primera vez hay que hacer públicos los dos paquetes, `finxmap-api` y
    | `IMAGE_TAG` | opcional: el commit al que volver atrás |
 
 3. Añadir el dominio apuntando al servicio `web`, puerto **8080**, con HTTPS.
-4. Apuntar el DNS del dominio al servidor y desplegar. En Cloudflare, *DNS only*: con
-   el proxy, los límites por IP de nginx verían la suya y no la del visitante.
+4. Apuntar el DNS del dominio al servidor y desplegar. En Cloudflare puede ir con
+   proxy, que oculta la IP del servidor; los CNAME de Clerk, no.
 
 `DB_PASSWORD` solo se aplica al crear la base: cambiarla después en el panel no
 cambia la del Postgres.
@@ -104,7 +104,8 @@ El proyecto de Vercel no se puede borrar: la redirección vive en él.
 
 ## Seguridad
 
-- Los límites de peticiones van por IP y dependen de la que pasa Traefik. Tras
+- Los límites de peticiones van por IP y dependen de la que pasan Traefik y
+  Cloudflare (sus rangos están en `web/nginx.conf.template`). Tras
   desplegar, los logs de `web` tienen que mostrar IP públicas distintas; si todas
   son la misma, los visitantes comparten el límite y verán errores 429.
 - Los parches de las imágenes base entran al construir: conviene lanzar el workflow
