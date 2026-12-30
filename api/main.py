@@ -1,6 +1,7 @@
 from fastapi import FastAPI
 
 from finxmap_api.core.exceptions.handlers import register_exception_handlers
+from finxmap_api.core.sentry import init_sentry
 from finxmap_api.endpoints.routers.v1 import router as v1_router
 
 
@@ -13,4 +14,5 @@ def create_app() -> FastAPI:
     return app
 
 
+init_sentry()
 app = create_app()

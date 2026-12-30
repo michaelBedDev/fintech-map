@@ -11,7 +11,7 @@ function PrivacyPage() {
   return (
     <TextPage title='Política de Privacidad'>
       <p className='text-muted-foreground'>
-        Última actualización: 29 de diciembre de 2026
+        Última actualización: 30 de diciembre de 2026
       </p>
 
       <TextSection title='1. Responsable del tratamiento'>
@@ -79,6 +79,10 @@ function PrivacyPage() {
           <li>
             <strong>Cloudflare:</strong> protección de la web; las visitas pasan por su
             red.
+          </li>
+          <li>
+            <strong>Sentry:</strong> avisos de errores técnicos del servidor. Pueden
+            incluir un identificador interno, pero no tu IP, tu sesión ni tus mensajes.
           </li>
         </ul>
       </TextSection>
