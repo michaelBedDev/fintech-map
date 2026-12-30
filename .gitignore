@@ -13,3 +13,14 @@ __unconfig*
 todos.json
 coverage
 
+.venv
+__pycache__
+.pytest_cache
+.ruff_cache
+
+# Volcados: llevan datos personales y el repo es público.
+*.backup
+*.backup.gz
+*.dump
+import.sql
+supabase.sql

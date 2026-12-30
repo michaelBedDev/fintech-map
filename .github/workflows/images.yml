@@ -1,0 +1,71 @@
+# Comprueba el código, construye las imágenes (el servidor no tiene memoria para
+# hacerlo) y, en main, le pide a Dokploy que las despliegue. Ver DEPLOY.md.
+name: Publicar
+
+on:
+  push:
+    branches: [main, feature/clerk-fastapi]
+    paths: [api/**, web/**, docker-compose.prod.yml, .github/workflows/**]
+  # A mano, para recoger parches de las imágenes base sin cambiar el código.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: images
+
+jobs:
+  checks:
+    uses: ./.github/workflows/checks.yml
+
+  build:
+    needs: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Construir
+        run: |
+          docker build --pull -t ghcr.io/michaelbeddev/finxmap-api ./api
+          docker build --pull -t ghcr.io/michaelbeddev/finxmap-web ./web
+
+      - name: Publicar
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          for image in api web; do
+            name=ghcr.io/michaelbeddev/finxmap-$image
+            docker tag "$name" "$name:$GITHUB_SHA" # para poder volver atrás
+            docker push "$name:$GITHUB_SHA"
+            docker push "$name:latest"
+          done
+
+  deploy:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    environment:
+      name: production
+      url: https://finxmap.michaelbed.dev
+    steps:
+      # Dokploy espera el aviso de un push de GitHub y responde 301 si la rama no es
+      # la suya, así que solo vale un 200.
+      - name: Desplegar
+        env:
+          WEBHOOK: ${{ secrets.DOKPLOY_WEBHOOK }}
+          MESSAGE: ${{ github.event.head_commit.message || 'A mano' }}
+        run: |
+          jq -n --arg ref "$GITHUB_REF" --arg id "$GITHUB_SHA" --arg message "$MESSAGE" \
+            '{ref: $ref, head_commit: {id: $id, message: $message}}' > push.json
+          status=$(curl -sS -o response.json -w '%{http_code}' "$WEBHOOK" \
+            -H 'Content-Type: application/json' -H 'X-GitHub-Event: push' -d @push.json)
+          cat response.json
+          test "$status" = 200

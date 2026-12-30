@@ -1,0 +1,10 @@
+# La imagen de nginx lo carga antes de rellenar la plantilla. La clave pública
+# lleva dentro el dominio de Clerk, que la CSP tiene que permitir.
+# Clerk la da sin el relleno (=) de base64; los que sobran no molestan.
+CLERK_DOMAIN=$(echo "${CLERK_PUBLISHABLE_KEY:-}==" | cut -d_ -f3 | base64 -d 2>/dev/null | tr -d '$' || true)
+if ! echo "$CLERK_PUBLISHABLE_KEY" | grep -Eqx 'pk_(test|live)_[A-Za-z0-9+/=]+' ||
+  ! echo "$CLERK_DOMAIN" | grep -Eqx '[a-z0-9.-]+\.[a-z]+'; then
+  echo "CLERK_PUBLISHABLE_KEY no es válida" >&2
+  exit 1
+fi
+export CLERK_DOMAIN

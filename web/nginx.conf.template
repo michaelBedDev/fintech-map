@@ -1,0 +1,121 @@
+# Quién se ha conectado al servidor lo dice Traefik en X-Forwarded-For; solo se le
+# cree a él, que llega desde una red privada de Docker.
+set_real_ip_from 10.0.0.0/8;
+set_real_ip_from 172.16.0.0/12;
+set_real_ip_from 192.168.0.0/16;
+real_ip_header X-Forwarded-For;
+real_ip_recursive on;
+
+# Si es Cloudflare, el visitante va en CF-Connecting-IP. De cualquier otro no se
+# acepta: bastaría con inventarse la cabecera para saltarse los límites.
+# Rangos: https://www.cloudflare.com/ips/
+geo $from_cloudflare {
+    default 0;
+    173.245.48.0/20 1;
+    103.21.244.0/22 1;
+    103.22.200.0/22 1;
+    103.31.4.0/22 1;
+    141.101.64.0/18 1;
+    108.162.192.0/18 1;
+    190.93.240.0/20 1;
+    188.114.96.0/20 1;
+    197.234.240.0/22 1;
+    198.41.128.0/17 1;
+    162.158.0.0/15 1;
+    104.16.0.0/13 1;
+    104.24.0.0/14 1;
+    172.64.0.0/13 1;
+    131.0.72.0/22 1;
+    2400:cb00::/32 1;
+    2606:4700::/32 1;
+    2803:f800::/32 1;
+    2405:b500::/32 1;
+    2405:8100::/32 1;
+    2a06:98c0::/29 1;
+    2c0f:f248::/32 1;
+}
+map $from_cloudflare $client_ip {
+    1 $http_cf_connecting_ip;
+    default $remote_addr;
+}
+log_format visitors '$client_ip [$time_local] "$request" $status $body_bytes_sent "$http_user_agent"';
+
+# Límites por IP, holgados: detrás de una misma puede haber muchos móviles.
+limit_req_zone $client_ip zone=api:10m rate=10r/s;
+limit_conn_zone $client_ip zone=stream:10m;
+limit_req_status 429;
+limit_conn_status 429;
+
+server {
+    listen 8080;
+    root /usr/share/nginx/html;
+    server_tokens off;
+    access_log /var/log/nginx/access.log visitors;
+    client_max_body_size 16k;
+
+    gzip on;
+    gzip_types text/css application/javascript application/json image/svg+xml;
+    gzip_min_length 1024;
+
+    # CLERK_DOMAIN sale de la clave pública al arrancar (clerk-domain.envsh).
+    # Lista de permisos:
+    # https://clerk.com/docs/guides/secure/best-practices/csp-headers
+    add_header Content-Security-Policy "default-src 'self'; script-src 'self' https://${CLERK_DOMAIN} https://challenges.cloudflare.com https://*.protect.clerk.com; connect-src 'self' https://${CLERK_DOMAIN} https://*.protect.clerk.com:*; img-src 'self' data: https://img.clerk.com; style-src 'self' 'unsafe-inline'; worker-src 'self' blob:; frame-src https://challenges.cloudflare.com https://*.protect.clerk.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" always;
+    add_header Strict-Transport-Security "max-age=31536000" always;
+    add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;
+    add_header X-Content-Type-Options nosniff always;
+    add_header X-Frame-Options DENY always;
+    add_header Referrer-Policy strict-origin-when-cross-origin always;
+
+    # DNS de Docker: con la variable, el nombre se resuelve en cada petición y
+    # no solo al arrancar, así que la API puede cambiar de IP al redesplegarse.
+    resolver 127.0.0.11 valid=10s;
+    set $api http://finxmap-api:8000;
+
+    proxy_http_version 1.1;
+    proxy_set_header Connection "";
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-For $client_ip;
+    proxy_set_header X-Forwarded-Proto $http_x_forwarded_proto;
+
+    location /api/ {
+        limit_req zone=api burst=60 nodelay;
+        proxy_pass $api;
+    }
+
+    # Cada pestaña abierta mantiene una conexión.
+    location = /api/v1/chat/stream {
+        limit_req zone=api burst=60 nodelay;
+        limit_conn stream 30;
+        proxy_pass $api;
+        # La API desactiva el buffer con X-Accel-Buffering y manda un ping cada
+        # 15 s: de sobra para el límite de 60 s de nginx.
+    }
+
+    # La documentación de la API es solo para desarrollo.
+    location ~ ^/api/(docs|openapi\.json) {
+        return 404;
+    }
+
+    # Lo que cambia en cada despliegue. Sustituye al public/config.js de desarrollo.
+    location = /config.js {
+        default_type application/javascript;
+        expires -1;
+        return 200 'window.FINXMAP_CONFIG = { clerkPublishableKey: "${CLERK_PUBLISHABLE_KEY}" };';
+    }
+
+    # Vite pone un hash en el nombre; los mapas no lo llevan.
+    location /assets/ {
+        expires 1y;
+        try_files $uri =404;
+    }
+    location /assets/maps/ {
+        expires 1d;
+        try_files $uri =404;
+    }
+
+    location / {
+        expires -1;
+        try_files $uri /index.html;
+    }
+}

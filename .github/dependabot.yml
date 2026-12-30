@@ -1,0 +1,15 @@
+# Un pull request al mes por grupo; los avisos de seguridad llegan aparte y al momento.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /web
+    schedule: { interval: monthly }
+    groups: { web: { patterns: ["*"] } }
+  - package-ecosystem: uv
+    directory: /api
+    schedule: { interval: monthly }
+    groups: { api: { patterns: ["*"] } }
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: monthly }
+    groups: { actions: { patterns: ["*"] } }
