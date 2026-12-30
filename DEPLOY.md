@@ -55,8 +55,8 @@ base: no tiene permiso sobre las tablas de los demás proyectos.
 ## 5. Dokploy
 
 1. Crear un servicio **Compose** con la ruta `docker-compose.prod.yml`. Como
-   proveedor, **Git** con la dirección `https://` del repositorio, y no *GitHub*:
-   con ese, Dokploy desplegaría en cada push, antes de que las imágenes estén listas.
+   proveedor, **GitHub** y la rama `production`, nunca `main`: con ella, Dokploy
+   desplegaría antes de que las imágenes estén listas.
 2. Definir las variables:
 
    | Variable | Valor |
@@ -75,19 +75,20 @@ base: no tiene permiso sobre las tablas de los demás proyectos.
 
 ### Despliegue automático
 
-Al fusionar en `main`, GitHub pasa las comprobaciones, construye las imágenes y avisa a
-Dokploy. Si algo falla, producción se queda como estaba. Para activarlo:
+Al fusionar en `main`, GitHub pasa las comprobaciones, construye las imágenes y mueve la
+rama `production` a ese commit. Dokploy despliega esa rama. Si algo falla, no se mueve y
+producción se queda como estaba. Para activarlo:
 
-1. En Dokploy, dejar *Autodeploy* activado y copiar la *Webhook URL* de la pestaña
-   *Deployments*.
-2. En GitHub, *Settings* → *Environments* → `production`: limitarlo a la rama `main` y
-   guardar ahí la dirección como secreto `DOKPLOY_WEBHOOK`. Quien la tenga puede
-   desplegar, aunque solo este servicio.
+1. En Dokploy, *Settings* → *Git*, conectar la GitHub App y darle acceso al repositorio.
+2. En el servicio, *Provider* → *GitHub*, con el repositorio, la rama `production`,
+   `./docker-compose.prod.yml` y *Autodeploy* activado.
+3. En GitHub, *Settings* → *Environments* → `production`: limitarlo a la rama `main`.
 
-Si el panel de Dokploy está detrás de Cloudflare, su comprobación de navegador bloquea a
-GitHub (el paso `deploy` enseña un 403). Hay que saltársela solo en esa ruta: en
-*Security rules*, una regla *Skip* y la primera de la lista, con
-`http.host eq "PANEL" and starts_with(http.request.uri.path, "/api/deploy/compose/")`.
+A `production` no se sube nada a mano. Si se lanza el workflow sin cambios en el código,
+la rama no se mueve y hay que pulsar *Deploy* en Dokploy.
+
+Avisa GitHub y no una llamada desde el workflow porque el *Bot Fight Mode* de Cloudflare
+bloquea a las máquinas de GitHub Actions y no admite excepciones.
 
 Las demás ramas se despliegan a mano. Para volver atrás, `IMAGE_TAG` con el commit
 anterior completo y *Deploy*.
@@ -149,7 +150,7 @@ terminar.
 2. En Vercel, *Settings* → *Build and Deployment* → *Root Directory*:
    `vercel-redirect`. No afecta a lo que ya está publicado.
 3. Importar los datos (paso 7) y fusionar en `main`: Vercel publica la redirección.
-4. Pasar Dokploy a la rama `main` y desplegar. Desde aquí ya es automático.
+4. Pasar Dokploy a la rama `production` y desplegar. Desde aquí ya es automático.
 5. Pasados unos días sin problemas, `"permanent": true`.
 
 El proyecto de Vercel no se puede borrar: la redirección vive en él.
